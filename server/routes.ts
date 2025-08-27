@@ -334,8 +334,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
           message.toLowerCase().includes('name') ||
           message.toLowerCase().includes('dashboard') ||
           message.toLowerCase().includes('available') ||
+          message.toLowerCase().includes('availability') ||
           message.toLowerCase().includes('free') ||
-          message.toLowerCase().includes('reserved');
+          message.toLowerCase().includes('reserved') ||
+          message.toLowerCase().includes('open') ||
+          message.toLowerCase().includes('slot') ||
+          message.toLowerCase().includes('court') ||
+          message.toLowerCase().includes('tomorrow') ||
+          message.toLowerCase().includes('today') ||
+          message.toLowerCase().includes('schedule') ||
+          message.toLowerCase().includes('list');
 
         if (needsDashboardData) {
           try {
