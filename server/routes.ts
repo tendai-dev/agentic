@@ -4,6 +4,7 @@ import { WebSocketServer, WebSocket } from "ws";
 import { createClerkClient } from '@clerk/backend';
 import { storage } from "./storage";
 import { processChat } from "./services/openai";
+import { BalleJauneBookingService } from "./services/ballejaune-booking";
 import { 
   insertUserSchema,
   insertExternalCredentialsSchema, 
@@ -84,8 +85,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const bookingData = insertBookingRequestSchema.parse(req.body);
       const booking = await storage.createBookingRequest(bookingData);
       
-      // TODO: Implement actual booking automation logic here
-      // For now, we'll simulate the booking process
+      // Get user credentials for BalleJaune
+      const credentials = await storage.getExternalCredentials(bookingData.userId);
+      const userCreds = credentials.find(c => c.platform === 'tennis_club_website');
+      
+      if (userCreds) {
+        // Schedule the actual booking attempt
+        const bookingService = new BalleJauneBookingService();
+        
+        // Run booking in background (don't wait for completion)
+        setImmediate(async () => {
+          try {
+            const result = await bookingService.makeBooking({
+              date: bookingData.preferredDate,
+              timeSlot: bookingData.preferredTime,
+              court: bookingData.courtType,
+              username: userCreds.username,
+              password: userCreds.encryptedPassword, // In production, decrypt this
+            });
+
+            // Update booking status  
+            await storage.updateBookingRequest(booking.id, {
+              status: result.success ? 'confirmed' : 'failed',
+            });
+
+            console.log(`Booking ${booking.id} ${result.success ? 'succeeded' : 'failed'}: ${result.message}`);
+          } catch (error) {
+            console.error('Background booking failed:', error);
+            await storage.updateBookingRequest(booking.id, {
+              status: 'failed',
+            });
+          }
+        });
+      }
       
       res.json(booking);
     } catch (error: any) {
@@ -128,6 +160,40 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(message);
     } catch (error: any) {
       res.status(400).json({ message: error.message });
+    }
+  });
+
+  // Test endpoint for BalleJaune booking automation
+  app.post("/api/test-booking", async (req, res) => {
+    try {
+      const { date, timeSlot, court, username, password } = req.body;
+      
+      const bookingService = new BalleJauneBookingService();
+      const result = await bookingService.makeBooking({
+        date,
+        timeSlot,
+        court,
+        username,
+        password,
+      });
+
+      res.json(result);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  // Check availability endpoint
+  app.post("/api/check-availability", async (req, res) => {
+    try {
+      const { date, timeSlot, username, password } = req.body;
+      
+      const bookingService = new BalleJauneBookingService();
+      const availability = await bookingService.checkAvailability(date, timeSlot, username, password);
+
+      res.json(availability);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
     }
   });
 
