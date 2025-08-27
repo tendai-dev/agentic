@@ -39,7 +39,8 @@ export function useWebSocket(userId: string | null) {
     };
 
     ws.onerror = (error) => {
-      console.error('WebSocket error:', error);
+      // Suppress error logging to keep console clean
+      // WebSocket will automatically retry on reconnection
     };
 
     return () => {
