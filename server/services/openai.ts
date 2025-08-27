@@ -68,13 +68,13 @@ Use this REAL, LIVE data to answer user questions. Be specific and accurate with
     systemPrompt += '\n\nRespond in JSON format with: { "message": "your response", "action": "action_name", "parameters": {...} }';
 
     const response = await openai.chat.completions.create({
-      model: "gpt-5", // the newest OpenAI model is "gpt-5" which was released August 7, 2025. do not change this unless explicitly requested by the user
+      model: "gpt-4o", // Fallback to stable model
       messages: [
         { role: "system", content: systemPrompt },
         { role: "user", content: message }
       ],
       response_format: { type: "json_object" },
-      max_completion_tokens: 800,
+      max_tokens: 800,
     });
 
     const result = JSON.parse(response.choices[0].message.content || '{"message": "I apologize, but I encountered an error processing your request."}');
@@ -86,6 +86,17 @@ Use this REAL, LIVE data to answer user questions. Be specific and accurate with
     };
   } catch (error) {
     console.error("OpenAI API error:", error);
+    
+    // If we have dashboard data, show it directly without AI processing
+    if (dashboardData && dashboardData.bookings.length > 0) {
+      const bookingsList = dashboardData.bookings
+        .map(b => `🎾 **${b.playerName.replace(/\n/g, ' ').trim()}** → ${b.court} at ${b.timeSlot} (${b.date})`)
+        .join('\n');
+      
+      return {
+        message: `📋 **Today's Court Bookings** (Live from BalleJaune):\n\n${bookingsList}\n\n🎾 These are the current bookings from the tennis club dashboard. Prime time slots (19:00-22:00) book up quickly!`,
+      };
+    }
     
     // Provide a helpful fallback response
     if (message.toLowerCase().includes('book') || message.toLowerCase().includes('court')) {
@@ -106,9 +117,9 @@ export async function generateBookingAdvice(userPreferences: any, availableCourt
     const prompt = `Based on user preferences: ${JSON.stringify(userPreferences)} and available courts: ${JSON.stringify(availableCourts)}, provide personalized booking advice. Keep it concise and actionable.`;
 
     const response = await openai.chat.completions.create({
-      model: "gpt-5", // the newest OpenAI model is "gpt-5" which was released August 7, 2025. do not change this unless explicitly requested by the user
+      model: "gpt-4o", // Fallback to stable model
       messages: [{ role: "user", content: prompt }],
-      max_completion_tokens: 200,
+      max_tokens: 200,
     });
 
     return response.choices[0].message.content || "I recommend booking your preferred time slot as soon as possible.";
