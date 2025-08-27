@@ -40,6 +40,8 @@ export class BalleJauneBookingService {
     if (!this.page) throw new Error('Browser not initialized');
 
     try {
+      console.log('🔐 Authenticating with BalleJaune...');
+      
       // Navigate to the club's BalleJaune page
       await this.page.goto('https://ballejaune.com/club/bandol', { 
         waitUntil: 'networkidle2' 
@@ -62,83 +64,86 @@ export class BalleJauneBookingService {
         // Cookie banner might not be present
       }
 
-      // Look for login form fields
-      await this.page.waitForSelector('input[placeholder*="Identifiant"], input[name*="login"], input[type="text"]', { timeout: 10000 });
-      await this.page.waitForSelector('input[placeholder*="Mot de passe"], input[name*="password"], input[type="password"]', { timeout: 10000 });
+      // Wait for the auth form to be present
+      await this.page.waitForSelector('form#auth-form', { timeout: 10000 });
 
-      // Fill in the login credentials
-      // Using the French labels we observed: "Identifiant" and "Mot de passe"
-      await this.page.type('input[placeholder*="Identifiant"], input[name*="login"], input[type="text"]', username);
-      await this.page.type('input[placeholder*="Mot de passe"], input[name*="password"], input[type="password"]', password);
+      // Extract form data and CSRF token like the Python code
+      const formData = await this.page.evaluate(() => {
+        const form = document.querySelector('form#auth-form') as HTMLFormElement;
+        if (!form) return null;
 
-      // Submit the login form by finding the submit button
-      const buttonClicked = await this.page.evaluate(() => {
-        // Look for submit buttons or buttons with login text
-        const buttons = Array.from(document.querySelectorAll('button, input[type="submit"]'));
-        const submitButton = buttons.find(button => 
-          button.textContent?.includes('Se connecter') ||
-          button.textContent?.includes('Connexion') ||
-          button.textContent?.includes('Login') ||
-          (button as HTMLInputElement).type === 'submit'
-        );
+        const data: any = {};
         
-        if (submitButton) {
-          (submitButton as HTMLButtonElement).click();
-          return true;
-        }
-        return false;
+        // Get all hidden fields (including CSRF token)
+        const hiddenInputs = form.querySelectorAll('input[type="hidden"]');
+        hiddenInputs.forEach((input: any) => {
+          if (input.name && input.value !== undefined) {
+            data[input.name] = input.value;
+          }
+        });
+
+        // Get form action
+        data.action = form.action || form.getAttribute('action') || '';
+        
+        return data;
       });
 
-      if (buttonClicked) {
-        // Wait for login to process (AJAX-based, no navigation)
-        await new Promise(resolve => setTimeout(resolve, 3000));
-        
-        // Wait for any loading indicators to disappear or success elements to appear
-        try {
-          await this.page.waitForFunction(() => {
-            // Check if login form is gone or if we see logged-in elements
-            const hasPasswordField = document.querySelector('input[type="password"]');
-            const hasLoggedInElements = document.querySelector('[href*="reservation"]') || 
-                                      document.querySelector('[href*="planning"]') ||
-                                      document.querySelector('[href*="logout"]') ||
-                                      document.querySelector('[href*="deconnexion"]') ||
-                                      document.body.innerText.includes('planning') ||
-                                      document.body.innerText.includes('réservation');
-            
-            return !hasPasswordField || hasLoggedInElements;
-          }, { timeout: 10000 });
-        } catch (e) {
-          // If waiting for function times out, continue anyway
-          console.log('Login status check timed out, proceeding...');
-        }
-      } else {
-        throw new Error('Submit button not found');
+      if (!formData) {
+        throw new Error('Auth form not found');
       }
 
-      // Check if login was successful by looking for post-login elements
-      const isLoggedIn = await this.page.evaluate(() => {
-        // Look for elements that indicate successful login
-        const noPasswordField = !document.querySelector('input[type="password"]');
-        const hasLoggedInElements = !!(
-          document.querySelector('[href*="reservation"]') || 
-          document.querySelector('[href*="planning"]') ||
-          document.querySelector('[href*="logout"]') ||
-          document.querySelector('[href*="deconnexion"]') ||
-          document.querySelector('.user-menu') ||
-          document.querySelector('.profile') ||
-          document.body.innerText.includes('planning') ||
-          document.body.innerText.includes('réservation') ||
-          document.body.innerText.includes('Bonjour') ||
-          document.body.innerText.includes('Mon compte')
-        );
+      console.log('📝 Submitting login credentials with CSRF token...');
+
+      // Submit the form using the same approach as Python code
+      const loginSuccess = await this.page.evaluate((username, password, formData) => {
+        const form = document.querySelector('form#auth-form') as HTMLFormElement;
+        if (!form) return false;
+
+        // Find username and password fields
+        const usernameField = form.querySelector('input[name="username"]') as HTMLInputElement;
+        const passwordField = form.querySelector('input[name="password"]') as HTMLInputElement;
         
-        // More permissive check - if password field is gone OR we see logged-in elements
-        return noPasswordField || hasLoggedInElements;
+        if (!usernameField || !passwordField) return false;
+
+        // Fill in the form data exactly like Python code
+        usernameField.value = username;
+        passwordField.value = password;
+
+        // Set additional fields if they exist
+        const cookieField = form.querySelector('input[name="cookie_enabled"]') as HTMLInputElement;
+        if (cookieField) cookieField.value = 'true';
+
+        const rememberField = form.querySelector('input[name="remember"]') as HTMLInputElement;
+        if (rememberField) rememberField.value = '1';
+
+        // Submit the form
+        form.submit();
+        return true;
+      }, username, password, formData);
+
+      if (!loginSuccess) {
+        throw new Error('Could not submit login form');
+      }
+
+      // Wait for login to process and check for success
+      await new Promise(resolve => setTimeout(resolve, 3000));
+
+      // Check if login was successful - look for 'reservation' in page like Python code
+      const isLoggedIn = await this.page.evaluate(() => {
+        const pageText = document.body.innerText.toLowerCase();
+        return pageText.includes('reservation') || pageText.includes('planning') || pageText.includes('réservation');
       });
 
-      return isLoggedIn;
+      if (isLoggedIn) {
+        console.log('✅ Successfully authenticated with BalleJaune!');
+        return true;
+      } else {
+        console.log('❌ Login failed - no reservation page found');
+        return false;
+      }
+
     } catch (error) {
-      console.error('Login failed:', error);
+      console.error('❌ Authentication error:', error);
       return false;
     }
   }
