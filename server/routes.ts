@@ -291,6 +291,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Fetch dashboard data endpoint
+  app.post("/api/fetch-dashboard", async (req, res) => {
+    try {
+      const { username, password } = req.body;
+      
+      const bookingService = new BalleJauneBookingService();
+      await bookingService.initialize();
+      const dashboardData = await bookingService.fetchDashboardData(username, password);
+
+      res.json(dashboardData);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
   const httpServer = createServer(app);
 
   // WebSocket for real-time chat
@@ -311,9 +326,47 @@ export async function registerRoutes(app: Express): Promise<Server> {
           isUser: true,
         });
 
-        // Process with OpenAI
+        let dashboardData = undefined;
+
+        // Check if the user is asking for dashboard data or bookings info
+        const needsDashboardData = message.toLowerCase().includes('book') ||
+          message.toLowerCase().includes('who') ||
+          message.toLowerCase().includes('name') ||
+          message.toLowerCase().includes('dashboard') ||
+          message.toLowerCase().includes('available') ||
+          message.toLowerCase().includes('free') ||
+          message.toLowerCase().includes('reserved');
+
+        if (needsDashboardData) {
+          try {
+            // Get user's platform credentials
+            const platformConfigs = await storage.getExternalCredentials(userId);
+            if (platformConfigs.length > 0) {
+              const config = platformConfigs[0]; // Use first config
+              
+              console.log('Fetching real dashboard data from BalleJaune...');
+              const bookingService = new BalleJauneBookingService();
+              await bookingService.initialize();
+              
+              // Decrypt credentials for use (in production, implement proper decryption)
+              dashboardData = await bookingService.fetchDashboardData(
+                config.username, 
+                config.encryptedPassword // For now using as-is, in production decrypt this
+              );
+              
+              console.log('Dashboard data fetched:', dashboardData);
+            } else {
+              console.log('No platform credentials found for user');
+            }
+          } catch (error) {
+            console.error('Failed to fetch dashboard data:', error);
+            // Continue without dashboard data - AI will give generic response
+          }
+        }
+
+        // Process with OpenAI (with or without dashboard data)
         console.log('Processing message with OpenAI...');
-        const aiResponse = await processChat(message, userId);
+        const aiResponse = await processChat(message, userId, dashboardData);
         console.log('OpenAI response:', aiResponse);
 
         // Save AI response
