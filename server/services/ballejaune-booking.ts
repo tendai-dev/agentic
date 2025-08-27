@@ -38,8 +38,17 @@ export class BalleJauneBookingService {
 
       // Handle cookie consent if present
       try {
-        await this.page.waitForSelector('button:contains("OK")', { timeout: 3000 });
-        await this.page.click('button:contains("OK")');
+        await this.page.waitForTimeout(2000);
+        await this.page.evaluate(() => {
+          const buttons = Array.from(document.querySelectorAll('button'));
+          const okButton = buttons.find(button => 
+            button.textContent?.includes('OK') || 
+            button.textContent?.includes('Accepter')
+          );
+          if (okButton) {
+            okButton.click();
+          }
+        });
       } catch (e) {
         // Cookie banner might not be present
       }
@@ -53,11 +62,30 @@ export class BalleJauneBookingService {
       await this.page.type('input[placeholder*="Identifiant"], input[name*="login"], input[type="text"]', username);
       await this.page.type('input[placeholder*="Mot de passe"], input[name*="password"], input[type="password"]', password);
 
-      // Submit the login form
-      await this.page.click('button:contains("Se connecter"), input[type="submit"], button[type="submit"]');
-      
-      // Wait for navigation after login
-      await this.page.waitForNavigation({ waitUntil: 'networkidle2', timeout: 15000 });
+      // Submit the login form by finding the submit button
+      const buttonClicked = await this.page.evaluate(() => {
+        // Look for submit buttons or buttons with login text
+        const buttons = Array.from(document.querySelectorAll('button, input[type="submit"]'));
+        const submitButton = buttons.find(button => 
+          button.textContent?.includes('Se connecter') ||
+          button.textContent?.includes('Connexion') ||
+          button.textContent?.includes('Login') ||
+          (button as HTMLInputElement).type === 'submit'
+        );
+        
+        if (submitButton) {
+          submitButton.click();
+          return true;
+        }
+        return false;
+      });
+
+      if (buttonClicked) {
+        // Wait for navigation after login
+        await this.page.waitForNavigation({ waitUntil: 'networkidle2', timeout: 15000 });
+      } else {
+        throw new Error('Submit button not found');
+      }
 
       // Check if login was successful by looking for post-login elements
       const isLoggedIn = await this.page.evaluate(() => {
@@ -83,26 +111,53 @@ export class BalleJauneBookingService {
       // Look for booking/reservation links
       const bookingSelectors = [
         'a[href*="reservation"]',
-        'a[href*="planning"]',
-        'a:contains("réservation")',
-        'a:contains("planning")',
-        'a:contains("Plannings")'
+        'a[href*="planning"]'
       ];
 
+      // Try standard selectors first
+      let foundLink = false;
       for (const selector of bookingSelectors) {
         try {
           await this.page.waitForSelector(selector, { timeout: 3000 });
           await this.page.click(selector);
           await this.page.waitForNavigation({ waitUntil: 'networkidle2', timeout: 10000 });
-          return true;
+          foundLink = true;
+          break;
         } catch (e) {
-          continue;
+          // Try next selector
         }
       }
 
-      // If no direct link found, try to navigate to reservation URL
-      await this.page.goto('https://ballejaune.com/reservation', { waitUntil: 'networkidle2' });
-      return true;
+      // If standard selectors didn't work, try finding by text content
+      if (!foundLink) {
+        const linkClicked = await this.page.evaluate(() => {
+          const links = Array.from(document.querySelectorAll('a'));
+          const link = links.find(link => 
+            link.textContent?.toLowerCase().includes('réservation') ||
+            link.textContent?.toLowerCase().includes('planning') ||
+            link.textContent?.toLowerCase().includes('plannings')
+          );
+
+          if (link) {
+            link.click();
+            return true;
+          }
+          return false;
+        });
+
+        if (linkClicked) {
+          await this.page.waitForNavigation({ waitUntil: 'networkidle2', timeout: 10000 });
+          foundLink = true;
+        }
+      }
+
+      // If still no link found, try direct URL
+      if (!foundLink) {
+        await this.page.goto('https://ballejaune.com/club/bandol/planning', { waitUntil: 'networkidle2' });
+        foundLink = true;
+      }
+
+      return foundLink;
     } catch (error) {
       console.error('Failed to navigate to booking page:', error);
       return false;
