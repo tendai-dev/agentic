@@ -4,9 +4,10 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useToast } from '@/hooks/use-toast';
 import { apiRequest } from '@/lib/queryClient';
+import { Settings, ExternalLink } from 'lucide-react';
 
 interface BookingFormProps {
   userId: string;
@@ -22,6 +23,13 @@ export default function BookingForm({ userId }: BookingFormProps) {
 
   const { toast } = useToast();
   const queryClient = useQueryClient();
+
+  // Check if platform is configured
+  const { data: platformConfigs = [] } = useQuery<any[]>({
+    queryKey: ['/api/platform-config', userId],
+  });
+
+  const hasActiveConnection = platformConfigs.some((config: any) => config.isConnected);
 
   const createBookingMutation = useMutation({
     mutationFn: async (bookingData: any) => {
@@ -80,7 +88,25 @@ export default function BookingForm({ userId }: BookingFormProps) {
   return (
     <Card data-testid="booking-form">
       <CardHeader>
-        <CardTitle className="text-2xl font-bold">Setup New Booking</CardTitle>
+        <div className="flex items-center justify-between">
+          <CardTitle className="text-2xl font-bold">Setup New Booking</CardTitle>
+          <Button
+            variant="outline"
+            onClick={() => (window as any).location.href = '/settings'}
+            data-testid="button-configure-platform"
+          >
+            <Settings className="w-4 h-4 mr-2" />
+            Configure Platform
+          </Button>
+        </div>
+        
+        {!hasActiveConnection && (
+          <div className="bg-orange-50 p-3 rounded-lg text-sm text-orange-800 border border-orange-200">
+            <p className="font-semibold">⚠️ Platform not configured</p>
+            <p>You need to configure your tennis booking platform credentials before creating booking requests.</p>
+          </div>
+        )}
+        
         <div className="bg-blue-50 p-3 rounded-lg text-sm text-blue-800">
           <p><strong>📅 Booking Window:</strong> Courts open 1 week in advance at 07:00</p>
           <p><strong>⏰ Slot Duration:</strong> 1h30 intervals from 08:30 to 22:00</p>

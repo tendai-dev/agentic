@@ -5,6 +5,7 @@ import { createClerkClient } from '@clerk/backend';
 import { storage } from "./storage";
 import { processChat } from "./services/openai";
 import { BalleJauneBookingService } from "./services/ballejaune-booking";
+import { PlatformAnalyzer } from "./services/platform-analyzer";
 import { 
   insertUserSchema,
   insertExternalCredentialsSchema, 
@@ -43,6 +44,90 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(user);
     } catch (error: any) {
       res.status(400).json({ message: error.message });
+    }
+  });
+
+  // Platform configuration routes
+  app.get("/api/platform-config/:userId", async (req, res) => {
+    try {
+      const credentials = await storage.getExternalCredentials(req.params.userId);
+      // Transform credentials to platform configs
+      const platformConfigs = credentials.map(cred => ({
+        id: cred.id,
+        userId: cred.userId,
+        platform: cred.platform,
+        platformUrl: cred.platformUrl || 'https://ballejaune.com/club/bandol',
+        username: cred.username,
+        encryptedPassword: '', // Don't send password back
+        isConnected: cred.isActive || false,
+        lastConnectionTest: cred.lastTest || null,
+        platformCapabilities: cred.capabilities ? JSON.parse(cred.capabilities) : null,
+      }));
+      res.json(platformConfigs);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.post("/api/platform-config", async (req, res) => {
+    try {
+      const { userId, platform, platformUrl, username, encryptedPassword } = req.body;
+      
+      const credentials = await storage.createExternalCredentials({
+        userId,
+        platform,
+        platformUrl,
+        username,
+        encryptedPassword, // Should be encrypted in production
+      });
+      
+      res.json(credentials);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  app.put("/api/platform-config/:id", async (req, res) => {
+    try {
+      const { platform, platformUrl, username, encryptedPassword } = req.body;
+      
+      const credentials = await storage.updateExternalCredentials(req.params.id, {
+        platform,
+        platformUrl,
+        username,
+        encryptedPassword,
+      });
+      
+      res.json(credentials);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  // Test platform connection
+  app.post("/api/test-platform-connection", async (req, res) => {
+    try {
+      const { platform, platformUrl, username, password } = req.body;
+      
+      const analyzer = new PlatformAnalyzer();
+      const result = await analyzer.testConnection(platformUrl, username, password);
+      
+      // If connection successful, update the stored capabilities
+      if (result.success && result.capabilities) {
+        // Find and update the credentials record
+        const credentials = await storage.getExternalCredentialsByUsername(username);
+        if (credentials) {
+          await storage.updateExternalCredentials(credentials.id, {
+            isActive: true,
+            lastTest: new Date().toISOString(),
+            capabilities: JSON.stringify(result.capabilities),
+          });
+        }
+      }
+      
+      res.json(result);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
     }
   });
 

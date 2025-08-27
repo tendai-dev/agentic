@@ -23,6 +23,7 @@ export interface IStorage {
 
   // External Credentials
   getExternalCredentials(userId: string): Promise<ExternalCredentials[]>;
+  getExternalCredentialsByUsername(username: string): Promise<ExternalCredentials | undefined>;
   createExternalCredentials(credentials: InsertExternalCredentials): Promise<ExternalCredentials>;
   updateExternalCredentials(id: string, credentials: Partial<InsertExternalCredentials>): Promise<ExternalCredentials>;
 
@@ -66,6 +67,11 @@ export class DatabaseStorage implements IStorage {
       .values(credentials)
       .returning();
     return credential;
+  }
+
+  async getExternalCredentialsByUsername(username: string): Promise<ExternalCredentials | undefined> {
+    const [credential] = await db.select().from(externalCredentials).where(eq(externalCredentials.username, username));
+    return credential || undefined;
   }
 
   async updateExternalCredentials(id: string, credentials: Partial<InsertExternalCredentials>): Promise<ExternalCredentials> {
