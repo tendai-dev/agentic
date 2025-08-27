@@ -125,42 +125,63 @@ export default function ChatInterface({ userId }: ChatInterfaceProps) {
             >
               <div className="text-sm whitespace-pre-wrap">{msg.message}</div>
               
-              {/* Add action buttons for AI messages */}
+              {/* Add comprehensive action buttons for AI messages */}
               {!msg.isUser && (
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {msg.message.includes('available') && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => handleQuickAction('Show me tomorrow\'s availability')}
-                      className="h-7 text-xs"
-                      data-testid="button-check-availability"
-                    >
-                      Check Availability
-                    </Button>
-                  )}
-                  {(msg.message.includes('booking') || msg.message.includes('book')) && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => handleQuickAction('Set up new booking')}
-                      className="h-7 text-xs"
-                      data-testid="button-setup-booking"
-                    >
-                      Setup Booking
-                    </Button>
-                  )}
-                  {(msg.message.includes('Court') || msg.message.includes('slots')) && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => handleQuickAction('Who has booked courts today?')}
-                      className="h-7 text-xs"
-                      data-testid="button-show-bookings"
-                    >
-                      Show Bookings
-                    </Button>
-                  )}
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handleQuickAction('Show me today\'s bookings with player names')}
+                    className="h-7 text-xs"
+                    data-testid="button-show-bookings"
+                  >
+                    📋 Show Bookings
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handleQuickAction('What slots are available tomorrow?')}
+                    className="h-7 text-xs"
+                    data-testid="button-check-availability"
+                  >
+                    🕐 Check Availability
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handleQuickAction('Set up automated booking for Court 4 at 19:00')}
+                    className="h-7 text-xs"
+                    data-testid="button-setup-booking"
+                  >
+                    🎾 Setup Booking
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handleQuickAction('What\'s my name from the dashboard?')}
+                    className="h-7 text-xs"
+                    data-testid="button-my-profile"
+                  >
+                    👤 My Profile
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handleQuickAction('Cancel my existing bookings')}
+                    className="h-7 text-xs"
+                    data-testid="button-cancel-booking"
+                  >
+                    ❌ Cancel Booking
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handleQuickAction('Update my booking preferences')}
+                    className="h-7 text-xs"
+                    data-testid="button-update-preferences"
+                  >
+                    ⚙️ Preferences
+                  </Button>
                 </div>
               )}
             </div>
