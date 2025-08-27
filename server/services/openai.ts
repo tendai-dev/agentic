@@ -1,8 +1,7 @@
 import OpenAI from "openai";
 
-// the newest OpenAI model is "gpt-5" which was released August 7, 2025. do not change this unless explicitly requested by the user
 const openai = new OpenAI({ 
-  apiKey: process.env.OPENAI_API_KEY || process.env.OPENAI_API_KEY_ENV_VAR 
+  apiKey: process.env.OPENAI_API_KEY 
 });
 
 export interface ChatResponse {
@@ -35,13 +34,13 @@ Always mention booking difficulty for prime times and suggest backup options.
 Respond in JSON format with: { "message": "your response", "action": "action_name", "parameters": {...} }`;
 
     const response = await openai.chat.completions.create({
-      model: "gpt-5",
+      model: "gpt-4o",
       messages: [
         { role: "system", content: systemPrompt },
         { role: "user", content: message }
       ],
       response_format: { type: "json_object" },
-      max_completion_tokens: 500,
+      max_tokens: 500,
     });
 
     const result = JSON.parse(response.choices[0].message.content || '{"message": "I apologize, but I encountered an error processing your request."}');
@@ -53,8 +52,17 @@ Respond in JSON format with: { "message": "your response", "action": "action_nam
     };
   } catch (error) {
     console.error("OpenAI API error:", error);
+    
+    // Provide a helpful fallback response
+    if (message.toLowerCase().includes('book') || message.toLowerCase().includes('court')) {
+      return {
+        message: "I can help you with tennis court bookings! The available courts are 4, 5, and 7, with 1h30 time slots from 08:30 to 22:00. Courts open for booking 1 week in advance at 07:00. What would you like to book?",
+        action: "setup_booking"
+      };
+    }
+    
     return {
-      message: "I'm experiencing technical difficulties right now. Please try again in a moment.",
+      message: "I'm having trouble with my AI processing right now. However, you can still use the booking form on the left to set up your court reservations. The system supports automated booking for Courts 4, 5, and 7 with 1h30 time slots.",
     };
   }
 }
@@ -64,9 +72,9 @@ export async function generateBookingAdvice(userPreferences: any, availableCourt
     const prompt = `Based on user preferences: ${JSON.stringify(userPreferences)} and available courts: ${JSON.stringify(availableCourts)}, provide personalized booking advice. Keep it concise and actionable.`;
 
     const response = await openai.chat.completions.create({
-      model: "gpt-5",
+      model: "gpt-4o",
       messages: [{ role: "user", content: prompt }],
-      max_completion_tokens: 200,
+      max_tokens: 200,
     });
 
     return response.choices[0].message.content || "I recommend booking your preferred time slot as soon as possible.";

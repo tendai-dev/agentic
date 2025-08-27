@@ -302,6 +302,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     ws.on('message', async (data: Buffer) => {
       try {
         const { userId, message } = JSON.parse(data.toString());
+        console.log(`WebSocket received message from ${userId}: ${message}`);
 
         // Save user message
         await storage.createChatMessage({
@@ -311,7 +312,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
 
         // Process with OpenAI
+        console.log('Processing message with OpenAI...');
         const aiResponse = await processChat(message, userId);
+        console.log('OpenAI response:', aiResponse);
 
         // Save AI response
         const aiMessage = await storage.createChatMessage({
@@ -328,6 +331,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             action: aiResponse.action,
             parameters: aiResponse.parameters,
           }));
+          console.log('Sent response back to client');
         }
       } catch (error) {
         console.error('WebSocket message error:', error);
