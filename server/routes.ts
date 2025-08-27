@@ -1,0 +1,188 @@
+import type { Express } from "express";
+import { createServer, type Server } from "http";
+import { WebSocketServer, WebSocket } from "ws";
+import { storage } from "./storage";
+import { processChat } from "./services/openai";
+import { 
+  insertUserSchema,
+  insertExternalCredentialsSchema, 
+  insertBookingRequestSchema,
+  insertChatMessageSchema
+} from "@shared/schema";
+
+export async function registerRoutes(app: Express): Promise<Server> {
+  // Auth routes
+  app.post("/api/auth/signup", async (req, res) => {
+    try {
+      const userData = insertUserSchema.parse(req.body);
+      
+      // Check if user already exists
+      const existingUser = await storage.getUserByEmail(userData.email);
+      if (existingUser) {
+        return res.status(400).json({ message: "User already exists" });
+      }
+
+      const user = await storage.createUser(userData);
+      res.json(user);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  app.post("/api/auth/signin", async (req, res) => {
+    try {
+      const { email } = req.body;
+      const user = await storage.getUserByEmail(email);
+      
+      if (!user) {
+        return res.status(401).json({ message: "User not found" });
+      }
+
+      res.json(user);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  // External credentials routes
+  app.get("/api/credentials/:userId", async (req, res) => {
+    try {
+      const credentials = await storage.getExternalCredentials(req.params.userId);
+      res.json(credentials);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.post("/api/credentials", async (req, res) => {
+    try {
+      const credentialsData = insertExternalCredentialsSchema.parse(req.body);
+      // In production, encrypt the password here
+      const credentials = await storage.createExternalCredentials({
+        ...credentialsData,
+        encryptedPassword: credentialsData.encryptedPassword, // Should be encrypted
+      });
+      res.json(credentials);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  // Booking routes
+  app.get("/api/bookings/:userId", async (req, res) => {
+    try {
+      const bookings = await storage.getBookingRequests(req.params.userId);
+      res.json(bookings);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.post("/api/bookings", async (req, res) => {
+    try {
+      const bookingData = insertBookingRequestSchema.parse(req.body);
+      const booking = await storage.createBookingRequest(bookingData);
+      
+      // TODO: Implement actual booking automation logic here
+      // For now, we'll simulate the booking process
+      
+      res.json(booking);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  app.patch("/api/bookings/:id", async (req, res) => {
+    try {
+      const booking = await storage.updateBookingRequest(req.params.id, req.body);
+      res.json(booking);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  app.delete("/api/bookings/:id", async (req, res) => {
+    try {
+      await storage.deleteBookingRequest(req.params.id);
+      res.json({ success: true });
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  // Chat routes
+  app.get("/api/chat/:userId", async (req, res) => {
+    try {
+      const messages = await storage.getChatMessages(req.params.userId);
+      res.json(messages);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.post("/api/chat", async (req, res) => {
+    try {
+      const messageData = insertChatMessageSchema.parse(req.body);
+      const message = await storage.createChatMessage(messageData);
+      res.json(message);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  const httpServer = createServer(app);
+
+  // WebSocket for real-time chat
+  const wss = new WebSocketServer({ server: httpServer, path: '/ws' });
+
+  wss.on('connection', (ws: WebSocket) => {
+    console.log('Client connected to chat WebSocket');
+
+    ws.on('message', async (data: Buffer) => {
+      try {
+        const { userId, message } = JSON.parse(data.toString());
+
+        // Save user message
+        await storage.createChatMessage({
+          userId,
+          message,
+          isUser: true,
+        });
+
+        // Process with OpenAI
+        const aiResponse = await processChat(message, userId);
+
+        // Save AI response
+        const aiMessage = await storage.createChatMessage({
+          userId,
+          message: aiResponse.message,
+          isUser: false,
+        });
+
+        // Send response back to client
+        if (ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({
+            type: 'chat_response',
+            message: aiMessage,
+            action: aiResponse.action,
+            parameters: aiResponse.parameters,
+          }));
+        }
+      } catch (error) {
+        console.error('WebSocket message error:', error);
+        if (ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({
+            type: 'error',
+            message: 'Failed to process message',
+          }));
+        }
+      }
+    });
+
+    ws.on('close', () => {
+      console.log('Client disconnected from chat WebSocket');
+    });
+  });
+
+  return httpServer;
+}
