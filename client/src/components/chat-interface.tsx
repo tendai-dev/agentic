@@ -23,7 +23,7 @@ export default function ChatInterface({ userId }: ChatInterfaceProps) {
   });
 
   useEffect(() => {
-    if (chatHistory) {
+    if (chatHistory && Array.isArray(chatHistory)) {
       setMessages([...chatHistory].reverse()); // Reverse since we order by desc in backend
     }
   }, [chatHistory]);
