@@ -306,6 +306,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Test login endpoint - for debugging
+  app.post("/api/test-login", async (req, res) => {
+    try {
+      const { username, password } = req.body;
+      
+      const bookingService = new BalleJauneBookingService();
+      await bookingService.initialize();
+      
+      console.log('Testing login with:', { username, password: '***' });
+      const loginResult = await bookingService.login(username, password);
+      
+      console.log('Login result:', loginResult);
+      
+      res.json({ 
+        success: loginResult,
+        message: loginResult ? 'Login successful' : 'Login failed'
+      });
+    } catch (error: any) {
+      console.error('Test login error:', error);
+      res.status(500).json({ message: error.message });
+    }
+  });
+
   const httpServer = createServer(app);
 
   // WebSocket for real-time chat
