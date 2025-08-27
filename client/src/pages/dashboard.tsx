@@ -1,16 +1,29 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { useUser, UserButton } from '@clerk/clerk-react';
 import BookingForm from '@/components/booking-form';
 import BookingHistory from '@/components/booking-history';
 import ChatInterface from '@/components/chat-interface';
+import { auth } from '@/lib/auth';
 
 export default function Dashboard() {
-  const { user, isLoaded } = useUser();
+  const [user, setUser] = useState<any>(null);
   const [activeTab, setActiveTab] = useState('dashboard');
 
-  if (!isLoaded || !user) {
+  useEffect(() => {
+    const unsubscribe = auth.subscribe((state) => {
+      setUser(state.user);
+    });
+
+    setUser(auth.getState().user);
+    return unsubscribe;
+  }, []);
+
+  const handleSignOut = () => {
+    auth.signOut();
+  };
+
+  if (!user) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">
@@ -74,11 +87,23 @@ export default function Dashboard() {
                 <i className="fas fa-bell"></i>
               </Button>
               <div className="flex items-center space-x-3">
-                <div className="hidden md:block text-right">
-                  <p className="text-sm font-medium">{user.fullName || user.firstName}</p>
-                  <p className="text-xs text-muted-foreground">{user.primaryEmailAddress?.emailAddress}</p>
+                <div className="w-8 h-8 bg-primary rounded-full flex items-center justify-center">
+                  <span className="text-primary-foreground text-sm font-medium">
+                    {user?.name?.charAt(0).toUpperCase() || 'U'}
+                  </span>
                 </div>
-                <UserButton afterSignOutUrl="/" />
+                <div className="hidden md:block">
+                  <p className="text-sm font-medium">{user?.name}</p>
+                  <p className="text-xs text-muted-foreground">{user?.email}</p>
+                </div>
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  onClick={handleSignOut}
+                  data-testid="button-signout"
+                >
+                  <i className="fas fa-sign-out-alt"></i>
+                </Button>
               </div>
             </div>
           </div>
@@ -90,17 +115,17 @@ export default function Dashboard() {
           <div className="grid lg:grid-cols-3 gap-8" data-testid="dashboard-content">
             {/* Main Content */}
             <div className="lg:col-span-2 space-y-8">
-              <BookingForm userId={user.id} />
+              <BookingForm userId={user?.id} />
             </div>
 
             {/* AI Chat Sidebar */}
-            <ChatInterface userId={user.id} />
+            <ChatInterface userId={user?.id} />
           </div>
         )}
 
         {activeTab === 'bookings' && (
           <div className="lg:col-span-2" data-testid="bookings-content">
-            <BookingHistory userId={user.id} />
+            <BookingHistory userId={user?.id} />
           </div>
         )}
 
@@ -113,7 +138,7 @@ export default function Dashboard() {
                   <label className="block text-sm font-medium mb-2">Name</label>
                   <input 
                     type="text" 
-                    value={user.fullName || user.firstName || ''} 
+                    value={user?.name || ''} 
                     disabled
                     className="w-full p-3 border border-border rounded-lg bg-muted" 
                   />
@@ -122,7 +147,7 @@ export default function Dashboard() {
                   <label className="block text-sm font-medium mb-2">Email</label>
                   <input 
                     type="email" 
-                    value={user.primaryEmailAddress?.emailAddress || ''} 
+                    value={user?.email || ''} 
                     disabled
                     className="w-full p-3 border border-border rounded-lg bg-muted" 
                   />
