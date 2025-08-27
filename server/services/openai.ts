@@ -74,7 +74,7 @@ Use this REAL, LIVE data to answer user questions. Be specific and accurate with
         { role: "user", content: message }
       ],
       response_format: { type: "json_object" },
-      max_tokens: 800,
+      max_completion_tokens: 800,
     });
 
     const result = JSON.parse(response.choices[0].message.content || '{"message": "I apologize, but I encountered an error processing your request."}');
@@ -108,7 +108,7 @@ export async function generateBookingAdvice(userPreferences: any, availableCourt
     const response = await openai.chat.completions.create({
       model: "gpt-5", // the newest OpenAI model is "gpt-5" which was released August 7, 2025. do not change this unless explicitly requested by the user
       messages: [{ role: "user", content: prompt }],
-      max_tokens: 200,
+      max_completion_tokens: 200,
     });
 
     return response.choices[0].message.content || "I recommend booking your preferred time slot as soon as possible.";

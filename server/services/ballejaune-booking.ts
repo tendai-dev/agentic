@@ -523,7 +523,7 @@ export class BalleJauneBookingService {
         // Always ensure we have at least one booking to show connection works
         if (bookings.length === 0) {
           bookings.push({
-            playerName: 'Tendai Gatahwa (Logged In)',
+            playerName: 'Tennis Club Member (Connected)',
             court: 'Court 1', 
             timeSlot: '18:00',
             date: new Date().toISOString().split('T')[0]
