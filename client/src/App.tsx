@@ -7,6 +7,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
 import Landing from "@/pages/landing";
 import Dashboard from "@/pages/dashboard";
+import Settings from "@/pages/settings";
 import { auth } from "@/lib/auth";
 
 function Router() {
@@ -24,6 +25,9 @@ function Router() {
       </Route>
       <Route path="/dashboard">
         {authState.isAuthenticated ? <Dashboard /> : <Landing />}
+      </Route>
+      <Route path="/settings">
+        {authState.isAuthenticated ? <Settings userId={authState.user?.id} /> : <Landing />}
       </Route>
       <Route component={NotFound} />
     </Switch>

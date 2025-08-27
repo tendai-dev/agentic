@@ -4,6 +4,7 @@ import { Badge } from '@/components/ui/badge';
 import BookingForm from '@/components/booking-form';
 import BookingHistory from '@/components/booking-history';
 import ChatInterface from '@/components/chat-interface';
+import Settings from './settings';
 import { auth } from '@/lib/auth';
 
 export default function Dashboard() {
@@ -130,47 +131,8 @@ export default function Dashboard() {
         )}
 
         {activeTab === 'settings' && (
-          <div className="max-w-2xl" data-testid="settings-content">
-            <div className="bg-card rounded-2xl border border-border p-6">
-              <h2 className="text-2xl font-bold mb-6">Account Settings</h2>
-              <div className="space-y-6">
-                <div>
-                  <label className="block text-sm font-medium mb-2">Name</label>
-                  <input 
-                    type="text" 
-                    value={user?.name || ''} 
-                    disabled
-                    className="w-full p-3 border border-border rounded-lg bg-muted" 
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium mb-2">Email</label>
-                  <input 
-                    type="email" 
-                    value={user?.email || ''} 
-                    disabled
-                    className="w-full p-3 border border-border rounded-lg bg-muted" 
-                  />
-                </div>
-                <div className="pt-4 border-t border-border">
-                  <h3 className="text-lg font-semibold mb-4">Preferences</h3>
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm">Email notifications</span>
-                      <Badge variant="secondary">Enabled</Badge>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm">SMS notifications</span>
-                      <Badge variant="outline">Disabled</Badge>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm">Auto-booking</span>
-                      <Badge variant="default">Active</Badge>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
+          <div data-testid="settings-content">
+            <Settings userId={user?.id} />
           </div>
         )}
       </div>

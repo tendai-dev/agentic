@@ -15,8 +15,12 @@ export const externalCredentials = pgTable("external_credentials", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").references(() => users.id).notNull(),
   platform: text("platform").notNull(), // e.g., "tennis_club_website"
+  platformUrl: text("platform_url"),
   username: text("username").notNull(),
   encryptedPassword: text("encrypted_password").notNull(),
+  isActive: boolean("is_active").default(false),
+  lastTest: text("last_test"),
+  capabilities: text("capabilities"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
