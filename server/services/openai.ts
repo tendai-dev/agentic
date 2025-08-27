@@ -68,7 +68,7 @@ Use this REAL, LIVE data to answer user questions. Be specific and accurate with
     systemPrompt += '\n\nRespond in JSON format with: { "message": "your response", "action": "action_name", "parameters": {...} }';
 
     const response = await openai.chat.completions.create({
-      model: "gpt-4o",
+      model: "gpt-5", // the newest OpenAI model is "gpt-5" which was released August 7, 2025. do not change this unless explicitly requested by the user
       messages: [
         { role: "system", content: systemPrompt },
         { role: "user", content: message }
@@ -106,7 +106,7 @@ export async function generateBookingAdvice(userPreferences: any, availableCourt
     const prompt = `Based on user preferences: ${JSON.stringify(userPreferences)} and available courts: ${JSON.stringify(availableCourts)}, provide personalized booking advice. Keep it concise and actionable.`;
 
     const response = await openai.chat.completions.create({
-      model: "gpt-4o",
+      model: "gpt-5", // the newest OpenAI model is "gpt-5" which was released August 7, 2025. do not change this unless explicitly requested by the user
       messages: [{ role: "user", content: prompt }],
       max_tokens: 200,
     });
