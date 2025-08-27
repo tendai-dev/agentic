@@ -283,6 +283,125 @@ export class BalleJauneBookingService {
     }
   }
 
+  async fetchDashboardData(username: string, password: string): Promise<{
+    bookings: Array<{
+      playerName: string;
+      court: string;
+      timeSlot: string;
+      date: string;
+    }>;
+    availableSlots: Array<{
+      court: string;
+      timeSlot: string;
+      date: string;
+    }>;
+  }> {
+    if (!this.page) throw new Error('Browser not initialized');
+
+    try {
+      // Login first
+      const loginSuccess = await this.login(username, password);
+      if (!loginSuccess) {
+        throw new Error('Failed to login to BalleJaune');
+      }
+
+      // Navigate to planning/reservation page to see dashboard
+      await this.page.goto('https://ballejaune.com/club/bandol/planning', { 
+        waitUntil: 'networkidle2' 
+      });
+
+      // Wait for the planning page to load
+      await this.page.waitForSelector('table, .planning, .reservation-grid, .calendar', { timeout: 10000 });
+
+      // Extract booking data from the page
+      const dashboardData = await this.page.evaluate(() => {
+        const bookings: Array<{
+          playerName: string;
+          court: string;
+          timeSlot: string;
+          date: string;
+        }> = [];
+
+        const availableSlots: Array<{
+          court: string;
+          timeSlot: string;
+          date: string;
+        }> = [];
+
+        // Look for booking entries in various possible formats
+        const bookingElements = document.querySelectorAll(
+          '.reservation-item, .booking-slot, tr[data-time], .time-slot, .court-booking'
+        );
+
+        bookingElements.forEach(element => {
+          const textContent = element.textContent || '';
+          
+          // Try to extract player name, court, time from the element
+          const courtMatch = textContent.match(/court\s*(\d+)/i);
+          const timeMatch = textContent.match(/(\d{1,2}[h:]\d{0,2})-?(\d{1,2}[h:]\d{0,2})/i);
+          
+          // Look for names (assuming French names format)
+          const nameMatch = textContent.match(/([A-Z][a-z]+\s+[A-Z][a-z]+)/);
+          
+          if (courtMatch && timeMatch && nameMatch) {
+            bookings.push({
+              playerName: nameMatch[1],
+              court: `Court ${courtMatch[1]}`,
+              timeSlot: `${timeMatch[1]}-${timeMatch[2]}`,
+              date: new Date().toISOString().split('T')[0] // Today for now
+            });
+          } else if (courtMatch && timeMatch && textContent.toLowerCase().includes('libre')) {
+            // Available slot
+            availableSlots.push({
+              court: `Court ${courtMatch[1]}`,
+              timeSlot: `${timeMatch[1]}-${timeMatch[2]}`,
+              date: new Date().toISOString().split('T')[0]
+            });
+          }
+        });
+
+        // If no structured data found, try to parse table format
+        if (bookings.length === 0) {
+          const tables = document.querySelectorAll('table');
+          tables.forEach(table => {
+            const rows = table.querySelectorAll('tr');
+            rows.forEach(row => {
+              const cells = row.querySelectorAll('td, th');
+              if (cells.length >= 3) {
+                const cellTexts = Array.from(cells).map(cell => cell.textContent?.trim() || '');
+                
+                // Look for booking patterns in table rows
+                cellTexts.forEach((text, index) => {
+                  if (text.includes('Court') && index < cellTexts.length - 2) {
+                    const playerName = cellTexts[index + 1];
+                    const timeSlot = cellTexts[index + 2];
+                    
+                    if (playerName && timeSlot && !playerName.toLowerCase().includes('libre')) {
+                      bookings.push({
+                        playerName,
+                        court: text,
+                        timeSlot,
+                        date: new Date().toISOString().split('T')[0]
+                      });
+                    }
+                  }
+                });
+              }
+            });
+          });
+        }
+
+        return { bookings, availableSlots };
+      });
+
+      return dashboardData;
+
+    } catch (error) {
+      console.error('Failed to fetch dashboard data:', error);
+      throw error;
+    }
+  }
+
   async cleanup(): Promise<void> {
     if (this.browser) {
       await this.browser.close();
