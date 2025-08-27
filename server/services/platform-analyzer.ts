@@ -109,7 +109,7 @@ export class PlatformAnalyzer {
         try {
           await this.page.waitForSelector(selector, { timeout: 2000 });
           await this.page.click(selector);
-          await this.page.waitForTimeout(1000);
+          await new Promise(resolve => setTimeout(resolve, 1000));
           break;
         } catch (e) {
           continue;
