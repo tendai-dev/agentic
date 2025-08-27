@@ -81,6 +81,11 @@ export default function BookingForm({ userId }: BookingFormProps) {
     <Card data-testid="booking-form">
       <CardHeader>
         <CardTitle className="text-2xl font-bold">Setup New Booking</CardTitle>
+        <div className="bg-blue-50 p-3 rounded-lg text-sm text-blue-800">
+          <p><strong>📅 Booking Window:</strong> Courts open 1 week in advance at 07:00</p>
+          <p><strong>⏰ Slot Duration:</strong> 1h30 intervals from 08:30 to 22:00</p>
+          <p><strong>🏟️ Available Courts:</strong> Only Courts 4, 5, and 7 are bookable</p>
+        </div>
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit} className="space-y-6">
@@ -94,7 +99,14 @@ export default function BookingForm({ userId }: BookingFormProps) {
                 onChange={(e) => setPreferredDate(e.target.value)}
                 required
                 data-testid="input-preferred-date"
+                min={new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().split('T')[0]}
+                max={new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]}
               />
+              {preferredDate && (
+                <p className="text-xs text-green-600">
+                  📅 Booking opens: {new Date(new Date(preferredDate).getTime() - 7 * 24 * 60 * 60 * 1000).toLocaleDateString()} at 07:00
+                </p>
+              )}
             </div>
 
             <div className="space-y-2">
@@ -104,28 +116,35 @@ export default function BookingForm({ userId }: BookingFormProps) {
                   <SelectValue placeholder="Select time slot" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="7:00 AM - 8:00 AM">7:00 AM - 8:00 AM</SelectItem>
-                  <SelectItem value="8:00 AM - 9:00 AM">8:00 AM - 9:00 AM</SelectItem>
-                  <SelectItem value="9:00 AM - 10:00 AM">9:00 AM - 10:00 AM</SelectItem>
-                  <SelectItem value="6:00 PM - 7:00 PM">6:00 PM - 7:00 PM</SelectItem>
-                  <SelectItem value="7:00 PM - 8:00 PM">7:00 PM - 8:00 PM</SelectItem>
+                  <SelectItem value="08:30-10:00">08:30 - 10:00</SelectItem>
+                  <SelectItem value="10:00-11:30">10:00 - 11:30</SelectItem>
+                  <SelectItem value="11:30-13:00">11:30 - 13:00</SelectItem>
+                  <SelectItem value="13:00-14:30">13:00 - 14:30</SelectItem>
+                  <SelectItem value="14:30-16:00">14:30 - 16:00</SelectItem>
+                  <SelectItem value="16:00-17:30">16:00 - 17:30</SelectItem>
+                  <SelectItem value="17:30-19:00" className="text-amber-600">17:30 - 19:00 🔥 (High Demand)</SelectItem>
+                  <SelectItem value="19:00-20:30" className="text-red-600">19:00 - 20:30 🔥🔥 (Very High Demand)</SelectItem>
+                  <SelectItem value="20:30-22:00" className="text-red-600">20:30 - 22:00 🔥🔥 (Very High Demand)</SelectItem>
                 </SelectContent>
               </Select>
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="courtType">Court Type</Label>
+              <Label htmlFor="courtType">Court Preference</Label>
               <Select value={courtType} onValueChange={setCourtType} required>
                 <SelectTrigger data-testid="select-court-type">
-                  <SelectValue placeholder="Select court type" />
+                  <SelectValue placeholder="Select court preference" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="Hard Court">Hard Court</SelectItem>
-                  <SelectItem value="Clay Court">Clay Court</SelectItem>
-                  <SelectItem value="Grass Court">Grass Court</SelectItem>
-                  <SelectItem value="Any Available">Any Available</SelectItem>
+                  <SelectItem value="Court 4">Court 4</SelectItem>
+                  <SelectItem value="Court 5">Court 5</SelectItem>
+                  <SelectItem value="Court 7">Court 7</SelectItem>
+                  <SelectItem value="Any Available">Any Available (Courts 4, 5, 7)</SelectItem>
                 </SelectContent>
               </Select>
+              <p className="text-xs text-muted-foreground">
+                Courts 1-3 reserved for courses, Court 6 for external players
+              </p>
             </div>
 
             <div className="space-y-2">
@@ -136,9 +155,12 @@ export default function BookingForm({ userId }: BookingFormProps) {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="none">None</SelectItem>
-                  <SelectItem value="8:00 AM - 9:00 AM">8:00 AM - 9:00 AM</SelectItem>
-                  <SelectItem value="9:00 AM - 10:00 AM">9:00 AM - 10:00 AM</SelectItem>
-                  <SelectItem value="6:00 PM - 7:00 PM">6:00 PM - 7:00 PM</SelectItem>
+                  <SelectItem value="08:30-10:00">08:30 - 10:00</SelectItem>
+                  <SelectItem value="10:00-11:30">10:00 - 11:30</SelectItem>
+                  <SelectItem value="11:30-13:00">11:30 - 13:00</SelectItem>
+                  <SelectItem value="13:00-14:30">13:00 - 14:30</SelectItem>
+                  <SelectItem value="14:30-16:00">14:30 - 16:00</SelectItem>
+                  <SelectItem value="16:00-17:30">16:00 - 17:30</SelectItem>
                 </SelectContent>
               </Select>
             </div>
