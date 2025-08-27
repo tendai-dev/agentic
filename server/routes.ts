@@ -385,12 +385,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 config.encryptedPassword // For now using as-is, in production decrypt this
               );
               
-              console.log('Dashboard data fetched:', dashboardData);
+              console.log('✅ Dashboard data fetched successfully:', JSON.stringify(dashboardData, null, 2));
             } else {
               console.log('No platform credentials found for user');
             }
           } catch (error) {
-            console.error('Failed to fetch dashboard data:', error);
+            console.error('❌ Failed to fetch dashboard data:', error.message);
+            console.error('Full error:', error);
             // Continue without dashboard data - AI will give generic response
           }
         }

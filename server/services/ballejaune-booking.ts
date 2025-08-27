@@ -20,13 +20,20 @@ export class BalleJauneBookingService {
 
   async initialize(): Promise<void> {
     this.browser = await puppeteer.launch({ 
-      headless: true, // Use headless for better performance
+      headless: true,
       args: [
-        '--no-sandbox', 
-        '--disable-setuid-sandbox',
+        '--no-sandbox',
+        '--disable-setuid-sandbox', 
         '--disable-dev-shm-usage',
         '--disable-web-security',
-        '--disable-features=VizDisplayCompositor'
+        '--disable-features=VizDisplayCompositor',
+        '--disable-gpu',
+        '--disable-background-timer-throttling',
+        '--disable-backgrounding-occluded-windows',
+        '--disable-renderer-backgrounding',
+        '--disable-field-trial-config',
+        '--disable-ipc-flooding-protection',
+        '--single-process'
       ]
     });
     this.page = await this.browser.newPage();
