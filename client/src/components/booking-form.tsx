@@ -84,7 +84,7 @@ export default function BookingForm({ userId }: BookingFormProps) {
         <div className="bg-blue-50 p-3 rounded-lg text-sm text-blue-800">
           <p><strong>📅 Booking Window:</strong> Courts open 1 week in advance at 07:00</p>
           <p><strong>⏰ Slot Duration:</strong> 1h30 intervals from 08:30 to 22:00</p>
-          <p><strong>🏟️ Available Courts:</strong> Only Courts 4, 5, and 7 are bookable</p>
+          <p><strong>🏟️ Available Courts:</strong> Courts 4, 5, and 7 only</p>
         </div>
       </CardHeader>
       <CardContent>
@@ -139,11 +139,10 @@ export default function BookingForm({ userId }: BookingFormProps) {
                   <SelectItem value="Court 4">Court 4</SelectItem>
                   <SelectItem value="Court 5">Court 5</SelectItem>
                   <SelectItem value="Court 7">Court 7</SelectItem>
-                  <SelectItem value="Any Available">Any Available (Courts 4, 5, 7)</SelectItem>
                 </SelectContent>
               </Select>
               <p className="text-xs text-muted-foreground">
-                Courts 1-3 reserved for courses, Court 6 for external players
+                Only these 3 courts are available for booking
               </p>
             </div>
 
