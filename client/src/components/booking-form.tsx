@@ -73,7 +73,7 @@ export default function BookingForm({ userId }: BookingFormProps) {
       preferredDate,
       preferredTime,
       courtType,
-      backupTime: backupTime || null,
+      backupTime: backupTime === 'none' ? null : backupTime || null,
     });
   };
 
@@ -135,7 +135,7 @@ export default function BookingForm({ userId }: BookingFormProps) {
                   <SelectValue placeholder="Select backup time" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">None</SelectItem>
+                  <SelectItem value="none">None</SelectItem>
                   <SelectItem value="8:00 AM - 9:00 AM">8:00 AM - 9:00 AM</SelectItem>
                   <SelectItem value="9:00 AM - 10:00 AM">9:00 AM - 10:00 AM</SelectItem>
                   <SelectItem value="6:00 PM - 7:00 PM">6:00 PM - 7:00 PM</SelectItem>
