@@ -62,12 +62,13 @@ export default function Settings({ userId }: SettingsProps) {
   const testConnectionMutation = useMutation({
     mutationFn: async (config: Omit<PlatformConfig, 'id' | 'userId'>) => {
       setIsTestingConnection(true);
-      return await apiRequest('POST', '/api/test-platform-connection', {
+      const response = await apiRequest('POST', '/api/test-platform-connection', {
         platform: config.platform,
         platformUrl: config.platformUrl,
         username: config.username,
         password: config.encryptedPassword,
       });
+      return await response.json();
     },
     onSuccess: (result: any) => {
       if (result.success) {
@@ -100,11 +101,13 @@ export default function Settings({ userId }: SettingsProps) {
   // Save configuration mutation
   const saveConfigMutation = useMutation({
     mutationFn: async (config: Omit<PlatformConfig, 'id'>) => {
+      let response;
       if (existingConfig?.id) {
-        return await apiRequest('PUT', `/api/platform-config/${existingConfig.id}`, config);
+        response = await apiRequest('PUT', `/api/platform-config/${existingConfig.id}`, config);
       } else {
-        return await apiRequest('POST', '/api/platform-config', config);
+        response = await apiRequest('POST', '/api/platform-config', config);
       }
+      return await response.json();
     },
     onSuccess: () => {
       toast({
