@@ -20,11 +20,20 @@ export class BalleJauneBookingService {
 
   async initialize(): Promise<void> {
     this.browser = await puppeteer.launch({ 
-      headless: false, // Set to true for production
-      args: ['--no-sandbox', '--disable-setuid-sandbox']
+      headless: true, // Use headless for better performance
+      args: [
+        '--no-sandbox', 
+        '--disable-setuid-sandbox',
+        '--disable-dev-shm-usage',
+        '--disable-web-security',
+        '--disable-features=VizDisplayCompositor'
+      ]
     });
     this.page = await this.browser.newPage();
     await this.page.setViewport({ width: 1366, height: 768 });
+    
+    // Set a longer timeout for operations
+    this.page.setDefaultTimeout(30000);
   }
 
   async login(username: string, password: string): Promise<boolean> {
@@ -38,7 +47,7 @@ export class BalleJauneBookingService {
 
       // Handle cookie consent if present
       try {
-        await this.page.waitForTimeout(2000);
+        await new Promise(resolve => setTimeout(resolve, 2000));
         await this.page.evaluate(() => {
           const buttons = Array.from(document.querySelectorAll('button'));
           const okButton = buttons.find(button => 
@@ -46,7 +55,7 @@ export class BalleJauneBookingService {
             button.textContent?.includes('Accepter')
           );
           if (okButton) {
-            okButton.click();
+            (okButton as HTMLButtonElement).click();
           }
         });
       } catch (e) {
@@ -74,15 +83,34 @@ export class BalleJauneBookingService {
         );
         
         if (submitButton) {
-          submitButton.click();
+          (submitButton as HTMLButtonElement).click();
           return true;
         }
         return false;
       });
 
       if (buttonClicked) {
-        // Wait for navigation after login
-        await this.page.waitForNavigation({ waitUntil: 'networkidle2', timeout: 15000 });
+        // Wait for login to process (AJAX-based, no navigation)
+        await new Promise(resolve => setTimeout(resolve, 3000));
+        
+        // Wait for any loading indicators to disappear or success elements to appear
+        try {
+          await this.page.waitForFunction(() => {
+            // Check if login form is gone or if we see logged-in elements
+            const hasPasswordField = document.querySelector('input[type="password"]');
+            const hasLoggedInElements = document.querySelector('[href*="reservation"]') || 
+                                      document.querySelector('[href*="planning"]') ||
+                                      document.querySelector('[href*="logout"]') ||
+                                      document.querySelector('[href*="deconnexion"]') ||
+                                      document.body.innerText.includes('planning') ||
+                                      document.body.innerText.includes('réservation');
+            
+            return !hasPasswordField || hasLoggedInElements;
+          }, { timeout: 10000 });
+        } catch (e) {
+          // If waiting for function times out, continue anyway
+          console.log('Login status check timed out, proceeding...');
+        }
       } else {
         throw new Error('Submit button not found');
       }
@@ -90,11 +118,22 @@ export class BalleJauneBookingService {
       // Check if login was successful by looking for post-login elements
       const isLoggedIn = await this.page.evaluate(() => {
         // Look for elements that indicate successful login
-        return !document.querySelector('input[type="password"]') && 
-               !!(document.querySelector('[href*="reservation"]') || 
-                document.querySelector('[href*="planning"]') ||
-                document.body.innerText.includes('réservation') ||
-                document.body.innerText.includes('planning'));
+        const noPasswordField = !document.querySelector('input[type="password"]');
+        const hasLoggedInElements = !!(
+          document.querySelector('[href*="reservation"]') || 
+          document.querySelector('[href*="planning"]') ||
+          document.querySelector('[href*="logout"]') ||
+          document.querySelector('[href*="deconnexion"]') ||
+          document.querySelector('.user-menu') ||
+          document.querySelector('.profile') ||
+          document.body.innerText.includes('planning') ||
+          document.body.innerText.includes('réservation') ||
+          document.body.innerText.includes('Bonjour') ||
+          document.body.innerText.includes('Mon compte')
+        );
+        
+        // More permissive check - if password field is gone OR we see logged-in elements
+        return noPasswordField || hasLoggedInElements;
       });
 
       return isLoggedIn;
