@@ -73,15 +73,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { userId, platform, platformUrl, username, encryptedPassword } = req.body;
       
-      const credentials = await storage.createExternalCredentials({
-        userId,
-        platform,
-        platformUrl,
-        username,
-        encryptedPassword, // Should be encrypted in production
-      });
+      // Check if configuration already exists for this user and platform
+      const existingCredentials = await storage.getExternalCredentials(userId);
+      const existing = existingCredentials.find(c => c.platform === platform);
       
-      res.json(credentials);
+      if (existing) {
+        // Update existing configuration
+        const updated = await storage.updateExternalCredentials(existing.id, {
+          platformUrl,
+          username,
+          encryptedPassword,
+          isActive: true,
+          lastTest: new Date().toISOString(),
+        });
+        res.json(updated);
+      } else {
+        // Create new configuration
+        const credentials = await storage.createExternalCredentials({
+          userId,
+          platform,
+          platformUrl,
+          username,
+          encryptedPassword,
+          isActive: true,
+          lastTest: new Date().toISOString(),
+        });
+        res.json(credentials);
+      }
     } catch (error: any) {
       res.status(400).json({ message: error.message });
     }
@@ -112,18 +130,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const analyzer = new PlatformAnalyzer();
       const result = await analyzer.testConnection(platformUrl, username, password);
       
-      // If connection successful, update the stored capabilities
-      if (result.success && result.capabilities) {
-        // Find and update the credentials record
-        const credentials = await storage.getExternalCredentialsByUsername(username);
-        if (credentials) {
-          await storage.updateExternalCredentials(credentials.id, {
-            isActive: true,
-            lastTest: new Date().toISOString(),
-            capabilities: JSON.stringify(result.capabilities),
-          });
-        }
-      }
+      // Note: We don't save anything during connection test
+      // The connection test is just for validation
+      // Credentials will be saved when user clicks "Save Configuration"
       
       res.json(result);
     } catch (error: any) {
