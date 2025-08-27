@@ -4,6 +4,7 @@ import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useWebSocket } from '@/hooks/use-websocket';
 import { useQuery } from '@tanstack/react-query';
+import { Trash2 } from 'lucide-react';
 import type { ChatMessage } from '@shared/schema';
 
 interface ChatInterfaceProps {
@@ -15,6 +16,7 @@ export default function ChatInterface({ userId }: ChatInterfaceProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const { isConnected, lastMessage, sendMessage } = useWebSocket(userId);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
 
   // Load initial chat history
   const { data: chatHistory } = useQuery({
@@ -35,12 +37,27 @@ export default function ChatInterface({ userId }: ChatInterfaceProps) {
     }
   }, [lastMessage]);
 
-  // Auto-scroll to bottom
+  // Auto-scroll to bottom with smooth behavior
   useEffect(() => {
-    if (scrollAreaRef.current) {
-      scrollAreaRef.current.scrollTop = scrollAreaRef.current.scrollHeight;
-    }
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
+
+  const clearChat = () => {
+    setMessages([]);
+  };
+
+  const handleQuickAction = (actionText: string) => {
+    setMessage(actionText);
+    const userMessage: ChatMessage = {
+      id: Date.now().toString(),
+      userId,
+      message: actionText,
+      isUser: true,
+      createdAt: new Date(),
+    };
+    setMessages(prev => [...prev, userMessage]);
+    sendMessage(actionText);
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -66,7 +83,7 @@ export default function ChatInterface({ userId }: ChatInterfaceProps) {
         <div className="w-10 h-10 bg-primary/10 rounded-full flex items-center justify-center">
           <i className="fas fa-robot text-primary"></i>
         </div>
-        <div>
+        <div className="flex-1">
           <h3 className="font-semibold">AI Assistant</h3>
           <div className="flex items-center space-x-2">
             <div className={`w-2 h-2 rounded-full ${isConnected ? 'bg-green-500' : 'bg-red-500'}`}></div>
@@ -75,6 +92,15 @@ export default function ChatInterface({ userId }: ChatInterfaceProps) {
             </span>
           </div>
         </div>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={clearChat}
+          className="h-8 w-8 p-0"
+          data-testid="button-clear-chat"
+        >
+          <Trash2 className="h-4 w-4" />
+        </Button>
       </div>
 
       <ScrollArea className="h-96 mb-4" ref={scrollAreaRef} data-testid="chat-messages">
@@ -97,9 +123,49 @@ export default function ChatInterface({ userId }: ChatInterfaceProps) {
               }`}
               data-testid={`chat-message-${msg.isUser ? 'user' : 'ai'}-${msg.id}`}
             >
-              <p className="text-sm">{msg.message}</p>
+              <div className="text-sm whitespace-pre-wrap">{msg.message}</div>
+              
+              {/* Add action buttons for AI messages */}
+              {!msg.isUser && (
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {msg.message.includes('available') && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleQuickAction('Show me tomorrow\'s availability')}
+                      className="h-7 text-xs"
+                      data-testid="button-check-availability"
+                    >
+                      Check Availability
+                    </Button>
+                  )}
+                  {(msg.message.includes('booking') || msg.message.includes('book')) && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleQuickAction('Set up new booking')}
+                      className="h-7 text-xs"
+                      data-testid="button-setup-booking"
+                    >
+                      Setup Booking
+                    </Button>
+                  )}
+                  {(msg.message.includes('Court') || msg.message.includes('slots')) && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleQuickAction('Who has booked courts today?')}
+                      className="h-7 text-xs"
+                      data-testid="button-show-bookings"
+                    >
+                      Show Bookings
+                    </Button>
+                  )}
+                </div>
+              )}
             </div>
           ))}
+          <div ref={messagesEndRef} />
         </div>
       </ScrollArea>
 
