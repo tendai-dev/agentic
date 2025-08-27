@@ -33,6 +33,13 @@ CLUB-SPECIFIC RULES YOU MUST FOLLOW:
 ⏰ High Demand Times: 19:00-20:30 and 20:30-22:00 are VERY competitive, 17:30-19:00 is also difficult
 🎯 Competition: Only 3 courts available makes booking extremely competitive
 
+RESPONSE FORMATTING:
+- When showing bookings/availability, use clear formatting with headers
+- Always include specific player names and times when available
+- Provide actionable next steps
+- Use emojis for better readability (🎾, ⏰, 🏟️, ✅, ❌)
+- Format data in readable lists or tables
+
 Available actions:
 - "check_availability": Check court availability for dates/times
 - "setup_booking": Set up automated booking with preferences  
@@ -43,14 +50,19 @@ Always mention booking difficulty for prime times and suggest backup options.`;
 
     // Add real dashboard data if available
     if (dashboardData) {
-      systemPrompt += `\n\nCURRENT DASHBOARD DATA (REAL TIME):
-Current Bookings:
-${dashboardData.bookings.map(b => `• ${b.playerName} has booked ${b.court} at ${b.timeSlot} on ${b.date}`).join('\n')}
+      systemPrompt += `\n\n🔥 CURRENT DASHBOARD DATA (REAL TIME FROM BALLEJAUNE):
 
-Available Time Slots:
-${dashboardData.availableSlots.map(s => `• ${s.court} is available at ${s.timeSlot} on ${s.date}`).join('\n')}
+📋 CURRENT BOOKINGS:
+${dashboardData.bookings.length > 0 ? 
+  dashboardData.bookings.map(b => `🎾 ${b.playerName} → ${b.court} at ${b.timeSlot} (${b.date})`).join('\n') : 
+  '• No current bookings found'}
 
-Use this REAL data to answer user questions about who has booked courts, what times are available, etc. Be specific and accurate.`;
+🕐 AVAILABLE TIME SLOTS:
+${dashboardData.availableSlots.length > 0 ? 
+  dashboardData.availableSlots.map(s => `✅ ${s.court} available at ${s.timeSlot} (${s.date})`).join('\n') : 
+  '• No available slots found'}
+
+Use this REAL, LIVE data to answer user questions. Be specific and accurate with names, times, and courts. When users ask for lists or availability, show this exact data in a formatted way.`;
     }
 
     systemPrompt += '\n\nRespond in JSON format with: { "message": "your response", "action": "action_name", "parameters": {...} }';
@@ -62,7 +74,7 @@ Use this REAL data to answer user questions about who has booked courts, what ti
         { role: "user", content: message }
       ],
       response_format: { type: "json_object" },
-      max_tokens: 500,
+      max_tokens: 800,
     });
 
     const result = JSON.parse(response.choices[0].message.content || '{"message": "I apologize, but I encountered an error processing your request."}');
