@@ -21,6 +21,7 @@ export class BalleJauneBookingService {
   async initialize(): Promise<void> {
     this.browser = await puppeteer.launch({ 
       headless: true,
+      executablePath: undefined, // Let Puppeteer find Chrome automatically
       args: [
         '--no-sandbox',
         '--disable-setuid-sandbox', 
@@ -32,8 +33,7 @@ export class BalleJauneBookingService {
         '--disable-backgrounding-occluded-windows',
         '--disable-renderer-backgrounding',
         '--disable-field-trial-config',
-        '--disable-ipc-flooding-protection',
-        '--single-process'
+        '--disable-ipc-flooding-protection'
       ]
     });
     this.page = await this.browser.newPage();
