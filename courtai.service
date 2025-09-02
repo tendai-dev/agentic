@@ -1,0 +1,13 @@
+[Unit]
+Description=Agentic service
+
+[Service]
+WorkingDirectory=/www/wwwroot/agentic.kurasika.tech
+ExecStart=/usr/bin/node server.js
+Environment=NODE_ENV=production
+Restart=always
+User=www-data
+Group=www-data
+
+[Install]
+WantedBy=multi-user.target
